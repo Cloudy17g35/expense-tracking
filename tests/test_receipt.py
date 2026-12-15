@@ -75,7 +75,7 @@ def test_bad_date_is_dropped() -> None:
 
 
 def test_prompt_lists_all_categories() -> None:
-    for number in range(1, 8):
+    for number in range(1, 9):
         assert f"\n{number}. " in SYSTEM_PROMPT
 
 

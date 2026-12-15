@@ -21,6 +21,7 @@ from bot.parse import parse_expense
         ("100 Kč roz", "100", "CZK", 6, ""),
         ("12 3", "12", "PLN", 3, ""),
         ("30 ZŁ odzież buty Zalando", "30", "PLN", 2, "buty Zalando"),
+        ("200 sport basen", "200", "PLN", 8, "basen"),
         ("120 apteka", "120", "PLN", 5, ""),
     ],
 )

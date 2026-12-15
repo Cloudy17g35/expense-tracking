@@ -28,6 +28,9 @@ def test_normalize_strips_polish_characters() -> None:
         ("inne", 7),
         ("3", 3),
         ("7", 7),
+        ("sport", 8),
+        ("Sport", 8),
+        ("8", 8),
     ],
 )
 def test_match_category(token: str, expected: int) -> None:
@@ -36,6 +39,6 @@ def test_match_category(token: str, expected: int) -> None:
     assert category.number == expected
 
 
-@pytest.mark.parametrize("token", ["", "x", "sp", "8", "0", "biedronka", "sport"])
+@pytest.mark.parametrize("token", ["", "x", "sp", "9", "0", "biedronka", "sportowiec"])
 def test_no_match(token: str) -> None:
     assert match_category(token) is None

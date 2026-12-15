@@ -33,7 +33,7 @@ IMAGE_TYPES: tuple[str, ...] = ("image/jpeg", "image/png", "image/gif", "image/w
 
 
 class _Split(BaseModel):
-    category: int = Field(description="Numer kategorii 1-7")
+    category: int = Field(description="Numer kategorii 1-8")
     amount: float = Field(description="Kwota tej kategorii po rabatach")
 
 
@@ -68,12 +68,14 @@ class ReceiptReader(Protocol):
 def _category_list() -> str:
     hints = {
         1: "jedzenie do domu, napoje, chemia, środki czystości, artykuły gospodarcze",
-        2: "ubrania, buty, dodatki",
+        2: "ubrania, buty, dodatki (poza sportowymi)",
         3: "paliwo, myjnia, parking, części, serwis, akcesoria samochodowe",
         4: "rachunki, wyposażenie mieszkania, narzędzia, dekoracje",
         5: "apteka, leki, kosmetyki, higiena osobista, suplementy",
         6: "restauracja, kawiarnia, fast food, kino, rozrywka, prezenty",
         7: "wszystko, co nie pasuje do innych kategorii",
+        8: "sprzęt, odzież i buty sportowe, odżywki i żele dla sportowców, rower i serwis roweru, "
+        "siłownia, basen, opłaty startowe",
     }
     return "\n".join(f"{c.number}. {c.name}: {hints[c.number]}" for c in CATEGORIES)
 

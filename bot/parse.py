@@ -62,7 +62,7 @@ def scan(text: str) -> Scan:
         if currency is None and word in CURRENCY_WORDS:
             currency = CURRENCY_WORDS[word]
             continue
-        # Cyfra 1-7 to kategoria dopiero po kwocie, żeby „3 sam” było kwotą 3 zł.
+        # Cyfra 1-8 to kategoria dopiero po kwocie, żeby „3 sam” było kwotą 3 zł.
         if category is None and (amount is not None or not word.isdigit()):
             found = match_category(word)
             if found is not None:

@@ -1,5 +1,8 @@
+from unittest.mock import MagicMock
+
 from bot.categories import CATEGORIES
-from bot.sheet_setup import SUMMARY_MONTHS, column, summary_rows
+from bot.sheet_setup import SUMMARY_MONTHS, column, setup_limits, summary_rows
+from bot.sheets import LIMITS_WORKSHEET
 
 
 def test_column_letters() -> None:
@@ -27,3 +30,21 @@ def test_semicolon_variant_for_comma_decimal_locales() -> None:
     assert rows[1][1] == '=IFERROR(1/(1/VLOOKUP(B$1;Limity!$A:$B;2;FALSE));"")'
     assert rows[3][0] == "=EDATE(A3;-1)"
     assert "," not in "".join(v for row in rows for v in row if v.startswith("="))
+
+
+def test_existing_limits_get_only_missing_categories() -> None:
+    spreadsheet = MagicMock()
+    ws = spreadsheet.worksheet.return_value
+    ws.title = LIMITS_WORKSHEET
+    spreadsheet.worksheets.return_value = [ws]
+
+    ws.col_values.return_value = ["Kategoria", *[c.name for c in CATEGORIES if c.name != "Sport"]]
+    setup_limits(spreadsheet)
+    ws.append_rows.assert_called_once_with([["Sport", ""]], table_range="A1")
+
+    ws.append_rows.reset_mock()
+    ws.col_values.return_value = ["Kategoria", *[c.name for c in CATEGORIES]]
+    setup_limits(spreadsheet)
+    ws.append_rows.assert_not_called()
+    ws.update.assert_not_called()
+    spreadsheet.add_worksheet.assert_not_called()

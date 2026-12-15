@@ -37,6 +37,7 @@ def test_categories_command_lists_all() -> None:
     tg = FakeTelegram()
     handle_update(text_update(1, "/kategorie"), make_ctx(tg))
     assert "7. Inne" in tg.sent[0]["text"]
+    assert "8. Sport" in tg.sent[0]["text"]
 
 
 def test_foreign_chat_is_ignored() -> None:
@@ -142,7 +143,7 @@ def test_missing_category_asks_with_buttons() -> None:
     message = tg.sent[0]
     assert message["text"] == "❓ Ania · 45,00 zł · biedronka\nWybierz kategorię:"
     buttons = [b for row in message["reply_markup"]["inline_keyboard"] for b in row]
-    assert len(buttons) == 7
+    assert len(buttons) == 8
     assert buttons[0]["callback_data"] == f"k:{CHAT_ID}-10:1"
     assert all(len(b["callback_data"].encode()) <= 64 for b in buttons)
 

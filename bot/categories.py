@@ -19,6 +19,8 @@ CATEGORIES: tuple[Category, ...] = (
     Category(5, "Zdrowie i uroda", ("zdr", "apteka")),
     Category(6, "Rozrywka i jedzenie na mieście", ("roz", "rest", "kawa")),
     Category(7, "Inne", ("inne",)),
+    # Numery są w przyciskach już wysłanych wiadomości, więc nowe kategorie dopisujemy na końcu.
+    Category(8, "Sport", ("sport",)),
 )
 
 MIN_PREFIX = 3
@@ -35,7 +37,7 @@ def by_number(number: int) -> Category | None:
 
 
 def match_category(token: str) -> Category | None:
-    """Dopasuj słowo do kategorii: numer 1-7, alias albo prefiks nazwy/aliasu (min. 3 znaki)."""
+    """Dopasuj słowo do kategorii: numer 1-8, alias albo prefiks nazwy/aliasu (min. 3 znaki)."""
     word = normalize(token.strip())
     if not word:
         return None

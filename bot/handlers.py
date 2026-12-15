@@ -103,7 +103,7 @@ def category_keyboard(expense_id: str, with_cancel: bool = False) -> dict[str, A
     ]
     rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
     if with_cancel:
-        rows[-1].append({"text": "Anuluj", "callback_data": f"{CB_CANCEL}:{expense_id}"})
+        rows.append([{"text": "Anuluj", "callback_data": f"{CB_CANCEL}:{expense_id}"}])
     return {"inline_keyboard": rows}
 
 

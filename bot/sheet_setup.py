@@ -2,7 +2,7 @@
 
 Można uruchamiać wielokrotnie:
 - `Wydatki`: dane zostają, poprawiane są tylko nagłówki i formaty,
-- `Limity`: zakładane tylko, gdy ich nie ma (wpisane limity zostają),
+- `Limity`: wpisane limity zostają, dopisywane są tylko brakujące kategorie,
 - `Podsumowanie`: zawsze generowane od nowa (same formuły, bez danych).
 
 Wywoływane przez workflow *Init sheet* (scripts/init_sheet.py) oraz automatycznie przez
@@ -63,7 +63,16 @@ def setup_expenses(spreadsheet: gspread.Spreadsheet) -> None:
 
 def setup_limits(spreadsheet: gspread.Spreadsheet) -> None:
     if LIMITS_WORKSHEET in _titles(spreadsheet):
-        log.info("Zakładka %s już istnieje, limity zostają bez zmian.", LIMITS_WORKSHEET)
+        ws = spreadsheet.worksheet(LIMITS_WORKSHEET)
+        names = ws.col_values(1)
+        missing = [c.name for c in CATEGORIES if c.name not in names]
+        if missing:
+            ws.append_rows([[name, ""] for name in missing], table_range="A1")
+        log.info(
+            "Zakładka %s już istnieje, limity zostają bez zmian. Dopisane kategorie: %d.",
+            LIMITS_WORKSHEET,
+            len(missing),
+        )
         return
     ws = spreadsheet.add_worksheet(LIMITS_WORKSHEET, rows=len(CATEGORIES) + 5, cols=2)
     rows: list[list[Any]] = [["Kategoria", "Limit miesięczny (zł)"]]
