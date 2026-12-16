@@ -11,6 +11,7 @@ from bot.config import Settings
 from bot.fx import NbpRates
 from bot.handlers import Context, handle_update
 from bot.receipt import ClaudeReceiptReader, ReceiptReader
+from bot.report import ClaudeExpenseReporter, ExpenseReporter
 from bot.sheets import ExpenseStore, GoogleSheetStore
 from bot.telegram import TelegramClient
 
@@ -58,18 +59,20 @@ def main() -> int:
     else:
         log.warning("Brak SHEET_ID / GOOGLE_SA_JSON: wydatki nie będą zapisywane")
     receipts: ReceiptReader | None = None
+    reports: ExpenseReporter | None = None
     if settings.anthropic_api_key:
-        receipts = ClaudeReceiptReader(
-            settings.anthropic_api_key.get_secret_value(), settings.claude_model
-        )
+        api_key = settings.anthropic_api_key.get_secret_value()
+        receipts = ClaudeReceiptReader(api_key, settings.claude_model)
+        reports = ClaudeExpenseReporter(api_key, settings.claude_model)
     else:
-        log.warning("Brak ANTHROPIC_API_KEY: zdjęcia paragonów nie będą odczytywane")
+        log.warning("Brak ANTHROPIC_API_KEY: zdjęcia paragonów i raporty nie będą działać")
     ctx = Context(
         settings=settings,
         tg=TelegramClient(settings.telegram_token.get_secret_value()),
         store=store,
         fx=NbpRates(),
         receipts=receipts,
+        reports=reports,
     )
     stats = run(ctx)
     # Repo jest publiczne: logujemy tylko liczniki, bez treści wiadomości.

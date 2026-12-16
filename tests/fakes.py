@@ -7,6 +7,7 @@ from bot.categories import by_number
 from bot.config import Settings
 from bot.handlers import TZ, Context
 from bot.receipt import Receipt, ReceiptSplit
+from bot.report import ExpenseReporter
 from bot.sheets import ExpenseRow
 from bot.telegram import TelegramError, Update
 
@@ -196,6 +197,23 @@ class FakeReceipts:
         return self.result
 
 
+class FakeReporter:
+    def __init__(self, result: str | None) -> None:
+        self.result = result
+        self.calls: list[tuple[list[ExpenseRow], int, int, dict[str, Decimal], date]] = []
+
+    def generate(
+        self,
+        rows: list[ExpenseRow],
+        year: int,
+        month: int,
+        limits: dict[str, Decimal],
+        today: date,
+    ) -> str | None:
+        self.calls.append((rows, year, month, limits, today))
+        return self.result
+
+
 def photo_update(update_id: int, caption: str | None = None, date: int = MESSAGE_DATE) -> Update:
     update = text_update(update_id, "", date=date)
     message = update["message"]
@@ -215,6 +233,7 @@ def make_ctx(
     store: FakeStore | None = None,
     with_store: bool = True,
     receipts: FakeReceipts | None = None,
+    reports: ExpenseReporter | None = None,
 ) -> Context:
     return Context(
         settings=make_settings(),
@@ -222,5 +241,6 @@ def make_ctx(
         store=(store or FakeStore()) if with_store else None,
         fx=FakeRates(),
         receipts=receipts,
+        reports=reports,
         now=lambda: FIXED_NOW,
     )

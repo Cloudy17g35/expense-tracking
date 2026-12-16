@@ -15,8 +15,9 @@ from bot.fx import FxError, RateProvider
 from bot.money import BASE_CURRENCY, format_amount, round2
 from bot.parse import ParsedExpense, parse_expense, scan
 from bot.receipt import IMAGE_TYPES, Receipt, ReceiptReader, ReceiptSplit
+from bot.report import ExpenseReporter
 from bot.sheets import UNKNOWN_CATEGORY, ExpenseRow, ExpenseStore, rows_for
-from bot.summary import month_summary, parse_month
+from bot.summary import month_summary, month_title, parse_month
 from bot.telegram import TelegramAPI, TelegramError, Update
 
 log = logging.getLogger(__name__)
@@ -50,6 +51,7 @@ Bez kategorii zapytam przyciskami.
 
 <b>Komendy:</b>
 /suma: wydatki w bieżącym miesiącu (albo np. <code>/suma paź</code>, <code>/suma 2026-10</code>)
+/raport: podsumowanie i wskazówki AI od Claude (albo np. <code>/raport paź</code>)
 /cofnij: usuwa Twój ostatni wpis
 /kategorie: lista kategorii i skrótów
 
@@ -60,15 +62,20 @@ NO_SHEET_SHORT = "Arkusz nie jest jeszcze podłączony."
 NO_READER_TEXT = (
     "Odczyt zdjęć nie jest jeszcze włączony. Wpisz wydatek ręcznie, np. <code>123,45 spo</code>."
 )
+NO_REPORTER_TEXT = "Raport nie jest jeszcze włączony (brak klucza ANTHROPIC_API_KEY)."
+REPORT_FAILED_TEXT = "Nie udało się wygenerować raportu. Spróbuj ponownie później."
 UNREADABLE_TEXT = (
     "Nie odczytałem tego paragonu. Wpisz wydatek ręcznie, np. <code>123,45 spo biedronka</code>."
 )
-BAD_MONTH_TEXT = (
-    "Nie rozumiem miesiąca. Przykłady: <code>/suma</code>, <code>/suma paź</code>, "
-    "<code>/suma 2026-10</code>."
-)
 NOTHING_TO_UNDO_TEXT = "Nie masz żadnych wpisów do usunięcia."
 MISSING_ROW_TEXT = "Nie znalazłem tego wpisu w arkuszu (może został już usunięty)."
+
+
+def bad_month_text(command: str) -> str:
+    return (
+        f"Nie rozumiem miesiąca. Przykłady: <code>/{command}</code>, "
+        f"<code>/{command} paź</code>, <code>/{command} 2026-10</code>."
+    )
 
 
 def _now() -> datetime:
@@ -82,6 +89,7 @@ class Context:
     store: ExpenseStore | None
     fx: RateProvider
     receipts: ReceiptReader | None = None
+    reports: ExpenseReporter | None = None
     now: Callable[[], datetime] = field(default=_now)
 
 
@@ -212,9 +220,11 @@ def _handle_command(name: str, arg: str, message: dict[str, Any], who: str, ctx:
             return "no_sheet"
         month = parse_month(arg, ctx.now().date())
         if month is None:
-            reply(BAD_MONTH_TEXT)
+            reply(bad_month_text("suma"))
         else:
             reply(month_summary(ctx.store.all_rows(), *month, ctx.store.limits()))
+    elif name == "raport":
+        return _handle_report(arg, reply, ctx)
     elif name == "cofnij":
         if ctx.store is None:
             reply(NO_SHEET_SHORT)
@@ -223,6 +233,33 @@ def _handle_command(name: str, arg: str, message: dict[str, Any], who: str, ctx:
     else:
         return "ignored"
     return "command"
+
+
+def _handle_report(arg: str, reply: Callable[[str], None], ctx: Context) -> str:
+    if ctx.store is None:
+        reply(NO_SHEET_SHORT)
+        return "no_sheet"
+    if ctx.reports is None:
+        reply(NO_REPORTER_TEXT)
+        return "no_reporter"
+    today = ctx.now().date()
+    month = parse_month(arg, today)
+    if month is None:
+        reply(bad_month_text("raport"))
+        return "command"
+    year, month_num = month
+    rows = ctx.store.all_rows()
+    selected = [r for r in rows if r.day.year == year and r.day.month == month_num]
+    title = month_title(year, month_num)
+    if not selected:
+        reply(f"🤖 <b>Raport — {title}</b>: brak wydatków.")
+        return "command"
+    report = ctx.reports.generate(rows, year, month_num, ctx.store.limits(), today)
+    if report is None:
+        reply(REPORT_FAILED_TEXT)
+        return "report_failed"
+    reply(f"🤖 <b>Raport — {title}</b>\n\n{escape(report)}")
+    return "report"
 
 
 def _undo_last(who: str, reply: Callable[[str], None], store: ExpenseStore) -> str:

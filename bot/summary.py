@@ -53,8 +53,12 @@ def parse_month(arg: str, today: date) -> tuple[int, int] | None:
     return year, month
 
 
+def month_title(year: int, month: int) -> str:
+    return f"{MONTHS[month - 1].capitalize()} {year}"
+
+
 def month_summary(rows: list[ExpenseRow], year: int, month: int, limits: dict[str, Decimal]) -> str:
-    title = f"{MONTHS[month - 1].capitalize()} {year}"
+    title = month_title(year, month)
     selected = [r for r in rows if r.day.year == year and r.day.month == month]
     if not selected:
         return f"📊 <b>{title}</b>: brak wydatków."
