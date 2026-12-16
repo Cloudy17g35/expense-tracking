@@ -45,6 +45,7 @@ Wyślij zdjęcie paragonu (albo obraz jako plik). Claude odczytuje sklep, datę,
 - Pod każdym potwierdzeniem bota są przyciski **Zmień kategorię** (pokazuje 8 kategorii i „Anuluj”) i **Usuń** (usuwa wszystkie wiersze wpisu). Bot działa co kilka minut, więc każde kliknięcie zadziała przy jego następnym uruchomieniu.
 - `/cofnij` usuwa Twój ostatni wpis.
 - `/suma` pokazuje bieżący miesiąc: sumę w zł, kategorie z wykorzystaniem limitów (⚠️ po przekroczeniu) i podział na osoby. Inny miesiąc: `/suma paź`, `/suma 10`, `/suma 2026-10`, `/suma grudzień 2025`.
+- `/raport` generuje na żądanie krótkie podsumowanie przez Claude (3–4 zdania: na co idą pieniądze i co można poprawić) na podstawie pełnej listy wydatków całego domu, limitów oraz porównania z wcześniejszymi miesiącami. Obsługuje te same argumenty miesiąca co `/suma`.
 
 W arkuszu:
 
@@ -72,13 +73,13 @@ Sekrety repozytorium (*Settings → Secrets and variables → Actions*):
 | `USERS` | JSON `{"<telegram_user_id>": "<imię>"}` |
 | `SHEET_ID` | ID arkusza z adresu `docs.google.com/spreadsheets/d/<ID>/edit` |
 | `GOOGLE_SA_JSON` | cała zawartość pliku klucza konta usługi Google |
-| `ANTHROPIC_API_KEY` | klucz Claude API do odczytu zdjęć paragonów |
+| `ANTHROPIC_API_KEY` | klucz Claude API do odczytu zdjęć paragonów i raportu `/raport` |
 
 Opcjonalna **zmienna** repozytorium `CLAUDE_MODEL` (*Settings → Secrets and variables → Actions → Variables*) wybiera model. Domyślnie `claude-opus-5-5` (najdokładniejszy, rzędu kilku groszy za paragon); `claude-haiku-5-5` jest wielokrotnie tańszy. Zapytanie ma włączony serwerowy fallback, gdy model odmówi odpowiedzi.
 
 Arkusz trzeba udostępnić mailowi konta usługi jako Edytor, a potem uruchomić *Actions → Init sheet → Run workflow*. To założy zakładki `Wydatki`, `Limity` i `Podsumowanie`. Ponowne uruchomienie nie nadpisuje danych ani wpisanych limitów, a brakujące zakładki i kategorie dodaje. Trzeba to zrobić także po dodaniu nowej kategorii w kodzie.
 
-Bez pierwszych trzech sekretów workflow bota nic nie robi. Bez `SHEET_ID`/`GOOGLE_SA_JSON` bot odpowiada na komendy, ale wydatków nie zapisuje (i mówi o tym w grupie). Bez `ANTHROPIC_API_KEY` na zdjęcia odpowiada prośbą o wpis ręczny.
+Bez pierwszych trzech sekretów workflow bota nic nie robi. Bez `SHEET_ID`/`GOOGLE_SA_JSON` bot odpowiada na komendy, ale wydatków nie zapisuje (i mówi o tym w grupie). Bez `ANTHROPIC_API_KEY` na zdjęcia odpowiada prośbą o wpis ręczny, a na `/raport` informacją o braku klucza.
 
 Repo jest publiczne: kod nie zawiera żadnych ID ani imion, a logi pokazują tylko liczniki przetworzonych wiadomości.
 

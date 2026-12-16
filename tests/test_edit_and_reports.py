@@ -9,6 +9,7 @@ from tests.fakes import (
     FIXED_NOW,
     USER_ID,
     FakeReceipts,
+    FakeReporter,
     FakeStore,
     FakeTelegram,
     callback_update,
@@ -192,4 +193,78 @@ def test_commands_need_sheet() -> None:
     tg = FakeTelegram()
     ctx = make_ctx(tg, with_store=False)
     assert handle_update(text_update(1, "/suma"), ctx) == "no_sheet"
-    assert handle_update(text_update(2, "/cofnij", user_id=USER_ID), ctx) == "no_sheet"
+    assert handle_update(text_update(2, "/raport"), ctx) == "no_sheet"
+    assert handle_update(text_update(3, "/cofnij", user_id=USER_ID), ctx) == "no_sheet"
+
+
+# --- /raport ---
+
+
+def test_report_sends_full_household_data_and_formats_reply() -> None:
+    tg, store = FakeTelegram(), FakeStore()
+    store.rows = [
+        row("a", "Ania", date(2026, 11, 1), "Spożywcze i domowe", "900"),
+        row("b", "Tomek", date(2026, 11, 2), "Rozrywka i jedzenie na mieście", "300"),
+        row("c", "Tomek", date(2026, 10, 15), "Samochód", "500"),
+    ]
+    store.limit_values = {"Spożywcze i domowe": Decimal("1000")}
+    reporter = FakeReporter("Najwięcej wydaliście w Biedronce & H&M <test>.")
+    ctx = make_ctx(tg, store, reports=reporter)
+
+    kind = handle_update(text_update(1, "/raport"), ctx)
+    assert kind == "report"
+    assert len(reporter.calls) == 1
+    passed_rows, year, month, limits, today = reporter.calls[0]
+    assert len(passed_rows) == 3  # pełne dane, w tym wpisy innych osób i wcześniejsze miesiące
+    assert (year, month, today) == (2026, 11, date(2026, 11, 18))
+    assert limits == {"Spożywcze i domowe": Decimal("1000")}
+    assert tg.sent[0]["chat_id"] == CHAT_ID
+    assert tg.sent[0]["reply_to"] == 10
+    assert tg.sent[0]["text"] == (
+        "🤖 <b>Raport — Listopad 2026</b>\n\n"
+        "Najwięcej wydaliście w Biedronce &amp; H&amp;M &lt;test&gt;."
+    )
+
+
+def test_report_for_given_month() -> None:
+    tg, store = FakeTelegram(), FakeStore()
+    store.rows = [row("c", "Tomek", date(2026, 10, 15), "Samochód", "500")]
+    reporter = FakeReporter("W październiku dominował samochód.")
+    ctx = make_ctx(tg, store, reports=reporter)
+
+    assert handle_update(text_update(1, "/raport paź"), ctx) == "report"
+    assert reporter.calls[0][1:3] == (2026, 10)
+    assert tg.sent[0]["text"].startswith("🤖 <b>Raport — Październik 2026</b>\n\n")
+
+
+def test_report_empty_month_skips_claude() -> None:
+    tg, store = FakeTelegram(), FakeStore()
+    reporter = FakeReporter("Nie powinno być wywołane.")
+    ctx = make_ctx(tg, store, reports=reporter)
+
+    assert handle_update(text_update(1, "/raport"), ctx) == "command"
+    assert reporter.calls == []
+    assert tg.sent[0]["text"] == "🤖 <b>Raport — Listopad 2026</b>: brak wydatków."
+
+
+def test_report_bad_month_and_missing_reporter_and_failure() -> None:
+    tg, store = FakeTelegram(), FakeStore()
+    store.rows = [row("a", "Ania", date(2026, 11, 1), "Inne", "10")]
+
+    assert handle_update(text_update(1, "/raport"), make_ctx(tg, store)) == "no_reporter"
+    assert "ANTHROPIC_API_KEY" in tg.sent[0]["text"]
+
+    reporter_ok = FakeReporter("Ok.")
+    assert (
+        handle_update(text_update(2, "/raport xyz"), make_ctx(tg, store, reports=reporter_ok))
+        == "command"
+    )
+    assert "Nie rozumiem miesiąca" in tg.sent[1]["text"]
+    assert "/raport paź" in tg.sent[1]["text"]
+
+    reporter_fail = FakeReporter(None)
+    assert (
+        handle_update(text_update(3, "/raport"), make_ctx(tg, store, reports=reporter_fail))
+        == "report_failed"
+    )
+    assert "Nie udało się wygenerować raportu" in tg.sent[2]["text"]
